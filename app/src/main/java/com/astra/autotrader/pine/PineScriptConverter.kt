@@ -129,7 +129,7 @@ object PineScriptConverter {
 
     private val allowedCalls = setOf(
         "input", "input.int", "input.float", "input.bool", "input.string", "input.source",
-        "ta.ema", "ta.sma", "ta.rsi", "ta.macd", "ta.crossover", "ta.crossunder",
+        "ta.ema", "ta.sma", "ta.rsi", "ta.atr", "ta.macd", "ta.crossover", "ta.crossunder",
         "alertcondition", "plotshape", "plotchar", "indicator", "strategy",
         "strategy.entry", "strategy.exit", "strategy.close", "strategy.order",
         "math.abs", "math.min", "math.max"
@@ -142,7 +142,7 @@ object PineScriptConverter {
 
     private val expressionCalls = setOf(
         "input", "input.int", "input.float", "input.bool", "input.string", "input.source",
-        "ta.ema", "ta.sma", "ta.rsi", "ta.crossover", "ta.crossunder",
+        "ta.ema", "ta.sma", "ta.rsi", "ta.atr", "ta.crossover", "ta.crossunder",
         "math.abs", "math.min", "math.max"
     )
 
@@ -156,6 +156,7 @@ object PineScriptConverter {
         "ta.ema" to CallSignature(listOf("source", "length")),
         "ta.sma" to CallSignature(listOf("source", "length")),
         "ta.rsi" to CallSignature(listOf("source", "length")),
+        "ta.atr" to CallSignature(listOf("length")),
         "ta.crossover" to CallSignature(listOf("source1", "source2")),
         "ta.crossunder" to CallSignature(listOf("source1", "source2")),
         "ta.macd" to CallSignature(listOf("source", "fastlen", "slowlen", "siglen")),
