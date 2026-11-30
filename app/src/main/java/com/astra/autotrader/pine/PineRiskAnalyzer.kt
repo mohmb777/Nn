@@ -62,6 +62,16 @@ object PineRiskAnalyzer {
             { "barstate.isconfirmed غير ممثل كمتغير في مقيّم OHLC الحالي؛ لا يمكن تحويله بأمان إلى قيمة ثابتة لكل سياقات التشغيل." }
         ),
         Rule(
+            "BARSTATE_DATASET_BOUNDARY",
+            PineRiskSeverity.ERROR,
+            Regex("""\bbarstate\s*\.\s*(?:isfirst|islast|ishistory|islastconfirmedhistory)\b"""),
+            { match ->
+                val property = Regex("""barstate\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)""")
+                    .find(match.value)?.groupValues?.get(1) ?: "barstate"
+                "barstate.$property يعتمد على حدود مجموعة البيانات أو على كون الشمعة تاريخية/لحظية؛ هذه الحالة تتغير باختلاف نافذة الشارت ووصول شموع جديدة، ولا يملك محاكي OHLC المحلي سياق الشارت الحي نفسه، لذلك رُفض التحويل."
+            }
+        ),
+        Rule(
             "NEGATIVE_HISTORY_OFFSET",
             PineRiskSeverity.ERROR,
             Regex("""\b[A-Za-z_][A-Za-z0-9_]*\s*\[\s*-\s*\d+\s*]"""),

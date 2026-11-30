@@ -225,4 +225,57 @@ class PineRiskAnalyzerTest {
         assertTrue(findings.any { it.code == "HISTORY_INDEX_WARMUP" && it.line == 3 })
         assertTrue(findings.any { it.code == "NEGATIVE_HISTORY_OFFSET" && it.line == 4 })
     }
+
+    @Test fun rejectsBarstatePropertiesThatDependOnChartDatasetBoundaries() {
+        val source = """
+            //@version=5
+            indicator("Dataset boundary")
+            first = barstate.isfirst
+            last = barstate.islast
+            history = barstate.ishistory
+            lastConfirmed = barstate.islastconfirmedhistory
+        """.trimIndent()
+
+        val findings = PineRiskAnalyzer.analyze(source)
+            .filter { it.code == "BARSTATE_DATASET_BOUNDARY" }
+
+        assertEquals(4, findings.size)
+        assertEquals(listOf(3, 4, 5, 6), findings.map { it.line })
+        assertTrue(findings.all { it.severity == PineRiskSeverity.ERROR })
+        assertTrue(findings.any { it.message.contains("barstate.isfirst") })
+        assertTrue(findings.any { it.message.contains("barstate.islast") })
+        assertTrue(findings.any { it.message.contains("barstate.ishistory") })
+        assertTrue(findings.any { it.message.contains("barstate.islastconfirmedhistory") })
+    }
+
+    @Test fun ignoresDatasetBoundaryBarstateTextInsideCommentsAndStrings() {
+        val source = """
+            //@version=5
+            indicator("barstate.islast and barstate.ishistory")
+            // barstate.isfirst or barstate.islastconfirmedhistory
+            alertcondition(close > open, title="barstate.islast")
+        """.trimIndent()
+
+        assertFalse(PineRiskAnalyzer.analyze(source)
+            .any { it.code == "BARSTATE_DATASET_BOUNDARY" })
+    }
+
+    @Test fun converterRejectsDatasetBoundaryBarstateAndReportsExactLines() {
+        val source = """
+            //@version=5
+            indicator("Boundary integration")
+            last = barstate.islast
+            alertcondition(last, title="CALL")
+        """.trimIndent()
+
+        val conversion = PineScriptConverter.convert(source)
+
+        assertFalse(conversion.supported)
+        assertTrue(conversion.errors.any {
+            it.contains("السطر 3") &&
+                it.contains("barstate.islast") &&
+                it.contains("حدود مجموعة البيانات")
+        })
+    }
+
 }
