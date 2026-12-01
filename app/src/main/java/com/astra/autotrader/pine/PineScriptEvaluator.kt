@@ -46,6 +46,8 @@ class PineScriptEvaluator(
     private val inputValues: Map<String, PineValue> = emptyMap()
 ) {
     private val inputDefinitionsByName = inputDefinitions.associateBy { it.name }
+    // Cache at most 16 ATR lengths to avoid rebuilding the full history for every bar.
+    private val atrSeriesCache = mutableMapOf<Int, List<Double>>()
     fun evaluate(expression: PineExpr, index: Int): PineValue? {
         if (index !in bars.indices) return null
         return eval(expression, index, emptySet())
@@ -80,15 +82,19 @@ class PineScriptEvaluator(
 
     fun signalAt(conversion: PineScriptConverter.Conversion, index: Int): PineSignalResult {
         if (index !in bars.indices) return PineSignalResult(PineSignalAction.WAIT, emptyList(), "فهرس الشمعة خارج البيانات.")
-        val evaluator = PineScriptEvaluator(
-            bars, conversion.compiledVariables, conversion.inputs, conversion.inputValues
-        )
+        // Reuse this evaluator during replay. Only create a configured fallback when
+        // the caller omitted input definitions that the conversion requires.
+        val activeEvaluator = if (inputDefinitionsByName.isEmpty() && conversion.inputs.isNotEmpty()) {
+            PineScriptEvaluator(bars, conversion.compiledVariables, conversion.inputs, conversion.inputValues)
+        } else {
+            this
+        }
         val activeSignals = conversion.signals.filter { rule ->
             val expression = rule.compiledExpression ?: return@filter false
-            (evaluator.evaluate(expression, index) as? PineValue.Boolean)?.value == true
+            (activeEvaluator.evaluate(expression, index) as? PineValue.Boolean)?.value == true
         }
         val activeEntries = conversion.entries.filter { entry ->
-            evaluator.entryConditionAt(entry, index) == true
+            activeEvaluator.entryConditionAt(entry, index) == true
         }
         val activeNames = activeSignals.map { it.name } + activeEntries.map { it.id }
         if (activeNames.isEmpty()) return PineSignalResult(PineSignalAction.WAIT, emptyList(), "لا يوجد شرط إشارة أو دخول نشط على هذه الشمعة.")
@@ -188,20 +194,7 @@ class PineScriptEvaluator(
                 if (rawLength % 1.0 != 0.0) return null
                 val length = rawLength.toInt()
                 if (length <= 0 || length > 500) return null
-                val trueRanges = (0..index).map { barIndex ->
-                    val bar = bars[barIndex]
-                    val previousClose = bars.getOrNull(barIndex - 1)?.close
-                    val range = if (previousClose == null) {
-                        bar.high - bar.low
-                    } else {
-                        max(
-                            bar.high - bar.low,
-                            max(abs(bar.high - previousClose), abs(bar.low - previousClose))
-                        )
-                    }
-                    range.takeIf { it.isFinite() }
-                }
-                rma(trueRanges, length).getOrNull(index)
+                atrSeries(length).getOrNull(index)
                     ?.takeIf { it.isFinite() }
                     ?.let { PineValue.Number(it) }
             }
@@ -290,6 +283,26 @@ class PineScriptEvaluator(
             return PineValue.Boolean(if (operator == "==") equal else !equal)
         }
         return null
+    }
+
+    private fun atrSeries(length: Int): List<Double> {
+        atrSeriesCache[length]?.let { return it }
+        val trueRanges = bars.mapIndexed { barIndex, bar ->
+            val previousClose = bars.getOrNull(barIndex - 1)?.close
+            val range = if (previousClose == null) {
+                bar.high - bar.low
+            } else {
+                max(
+                    bar.high - bar.low,
+                    max(abs(bar.high - previousClose), abs(bar.low - previousClose))
+                )
+            }
+            range.takeIf { it.isFinite() }
+        }
+        val computed = rma(trueRanges, length)
+        // Bound retained history arrays; excess lengths are still correct but are not cached.
+        if (atrSeriesCache.size < 16) atrSeriesCache[length] = computed
+        return computed
     }
 
     private fun ema(values: List<Double?>, length: Int): List<Double> {
