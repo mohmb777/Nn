@@ -183,6 +183,28 @@ class PineScriptEvaluator(
                 val a = numberArg(0, "number0"); val b = numberArg(1, "number1")
                 if (a != null && b != null) PineValue.Number(max(a, b)) else null
             }
+            "ta.atr" -> {
+                val rawLength = numberArg(0, "length") ?: return null
+                if (rawLength % 1.0 != 0.0) return null
+                val length = rawLength.toInt()
+                if (length <= 0 || length > 500) return null
+                val trueRanges = (0..index).map { barIndex ->
+                    val bar = bars[barIndex]
+                    val previousClose = bars.getOrNull(barIndex - 1)?.close
+                    val range = if (previousClose == null) {
+                        bar.high - bar.low
+                    } else {
+                        max(
+                            bar.high - bar.low,
+                            max(abs(bar.high - previousClose), abs(bar.low - previousClose))
+                        )
+                    }
+                    range.takeIf { it.isFinite() }
+                }
+                rma(trueRanges, length).getOrNull(index)
+                    ?.takeIf { it.isFinite() }
+                    ?.let { PineValue.Number(it) }
+            }
             "ta.ema", "ta.sma", "ta.rsi" -> {
                 val source = arg(0, "source") ?: return null
                 val length = numberArg(1, "length")?.toInt() ?: return null
@@ -302,6 +324,32 @@ class PineScriptEvaluator(
             if (window.size == length) {
                 val average = sum / length
                 if (average.isFinite()) output[index] = average
+            }
+        }
+        return output
+    }
+
+    /**
+     * Wilder's RMA: seeds with the first length valid samples' SMA,
+     * then applies (previous * (length - 1) + current) / length.
+     */
+    private fun rma(values: List<Double?>, length: Int): List<Double> {
+        val output = MutableList(values.size) { Double.NaN }
+        val seed = mutableListOf<Double>()
+        var previous: Double? = null
+
+        values.forEachIndexed { index, value ->
+            if (value != null && value.isFinite()) {
+                if (previous == null) {
+                    seed += value
+                    if (seed.size == length) {
+                        previous = seed.average()
+                        output[index] = previous!!
+                    }
+                } else {
+                    previous = (previous!! * (length - 1) + value) / length
+                    output[index] = previous!!
+                }
             }
         }
         return output

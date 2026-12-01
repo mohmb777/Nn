@@ -152,6 +152,42 @@ class PineScriptConverterTest {
         assertEquals(PineSignalAction.CALL, signal.action)
     }
 
+    @Test fun supportsTaAtrWithTrueRangeAndWilderRma() {
+        val result = PineScriptConverter.convert("""
+            //@version=5
+            indicator("ATR")
+            atr = ta.atr(length=2)
+            alertcondition(atr >= 3.75, title="CALL")
+        """.trimIndent())
+
+        assertTrue(result.errors.joinToString("\\n"), result.supported)
+        val bars = listOf(
+            PineOhlcBar(1, 10.0, 12.0, 8.0, 10.0),
+            PineOhlcBar(2, 13.0, 14.0, 9.0, 13.0),
+            PineOhlcBar(3, 14.0, 15.0, 12.0, 14.0)
+        )
+        val evaluator = PineScriptEvaluator(bars, result.compiledVariables)
+        val atrExpression = PineExpressionParser.parse("ta.atr(2)")
+
+        assertNull(evaluator.evaluate(atrExpression, 0))
+        assertEquals(4.5, (evaluator.evaluate(atrExpression, 1) as PineValue.Number).value, 1e-9)
+        assertEquals(3.75, (evaluator.evaluate(atrExpression, 2) as PineValue.Number).value, 1e-9)
+        assertEquals(PineSignalAction.CALL, evaluator.signalAt(result, 2).action)
+        assertNull(evaluator.evaluate(PineExpressionParser.parse("ta.atr(2.5)"), 2))
+    }
+
+    @Test fun rejectsTaAtrWithUnsupportedSourceArgument() {
+        val result = PineScriptConverter.convert("""
+            //@version=5
+            indicator("Invalid ATR signature")
+            atr = ta.atr(close, 14)
+            alertcondition(atr > 0, title="CALL")
+        """.trimIndent())
+
+        assertFalse(result.supported)
+        assertTrue(result.errors.any { it.contains("ta.atr") })
+    }
+
     @Test fun supportsNamedArgumentsForMovingAveragesAndCrossovers() {
         val result = PineScriptConverter.convert("""
             //@version=5
