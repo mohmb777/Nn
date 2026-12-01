@@ -84,7 +84,8 @@ class PineScriptEvaluator(
         if (index !in bars.indices) return PineSignalResult(PineSignalAction.WAIT, emptyList(), "فهرس الشمعة خارج البيانات.")
         // Reuse this evaluator during replay. Only create a configured fallback when
         // the caller omitted input definitions that the conversion requires.
-        val activeEvaluator = if (inputDefinitionsByName.isEmpty() && conversion.inputs.isNotEmpty()) {
+        val hasAllConversionInputs = conversion.inputs.all { it.name in inputDefinitionsByName }
+        val activeEvaluator = if (variables != conversion.compiledVariables || !hasAllConversionInputs) {
             PineScriptEvaluator(bars, conversion.compiledVariables, conversion.inputs, conversion.inputValues)
         } else {
             this
