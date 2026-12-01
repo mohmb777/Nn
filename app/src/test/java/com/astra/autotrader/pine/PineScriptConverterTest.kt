@@ -172,6 +172,7 @@ class PineScriptConverterTest {
         assertNull(evaluator.evaluate(atrExpression, 0))
         assertEquals(4.5, (evaluator.evaluate(atrExpression, 1) as PineValue.Number).value, 1e-9)
         assertEquals(3.75, (evaluator.evaluate(atrExpression, 2) as PineValue.Number).value, 1e-9)
+        assertEquals(PineSignalAction.WAIT, evaluator.signalAt(result, 1).action)
         assertEquals(PineSignalAction.CALL, evaluator.signalAt(result, 2).action)
         assertNull(evaluator.evaluate(PineExpressionParser.parse("ta.atr(2.5)"), 2))
     }
