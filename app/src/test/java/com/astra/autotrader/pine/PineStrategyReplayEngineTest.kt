@@ -543,7 +543,6 @@ class PineStrategyReplayEngineTest {
         assertTrue(report.errorArabic!!.contains("شرط if"))
     }
 
-}
 
     @Test fun favorableLimitGapsFillAtTheNextBarOpenForBothDirections() {
         val longConversion = script(
@@ -576,4 +575,4 @@ class PineStrategyReplayEngineTest {
         assertEquals(97.0, shortReport.trades.single().exitPrice, 1e-9)
         assertEquals(2.0, shortReport.netProfitPoints, 1e-9)
     }
-
+}
