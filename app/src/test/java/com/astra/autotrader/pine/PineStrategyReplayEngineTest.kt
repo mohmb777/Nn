@@ -544,3 +544,36 @@ class PineStrategyReplayEngineTest {
     }
 
 }
+
+    @Test fun favorableLimitGapsFillAtTheNextBarOpenForBothDirections() {
+        val longConversion = script(
+            direction = "strategy.long",
+            entryCondition = "close > open",
+            exitArguments = "stop=99, limit=102"
+        )
+        val longReport = PineStrategyReplayEngine.run(longConversion, dataset(
+            bar(40_000, 100.0, 101.0, 99.5, 100.5),
+            bar(41_000, 101.0, 101.5, 100.5, 101.2),
+            bar(42_000, 103.0, 104.0, 102.5, 103.5)
+        ))
+        assertTrue(longReport.errorArabic ?: "long replay failed", longReport.success)
+        assertEquals(PineStrategyExitType.LIMIT, longReport.trades.single().exitType)
+        assertEquals(103.0, longReport.trades.single().exitPrice, 1e-9)
+        assertEquals(2.0, longReport.netProfitPoints, 1e-9)
+
+        val shortConversion = script(
+            direction = "strategy.short",
+            entryCondition = "close < open",
+            exitArguments = "stop=101, limit=98"
+        )
+        val shortReport = PineStrategyReplayEngine.run(shortConversion, dataset(
+            bar(50_000, 100.0, 100.5, 99.0, 99.5),
+            bar(51_000, 99.0, 99.5, 98.5, 98.8),
+            bar(52_000, 97.0, 97.5, 96.0, 97.2)
+        ))
+        assertTrue(shortReport.errorArabic ?: "short replay failed", shortReport.success)
+        assertEquals(PineStrategyExitType.LIMIT, shortReport.trades.single().exitType)
+        assertEquals(97.0, shortReport.trades.single().exitPrice, 1e-9)
+        assertEquals(2.0, shortReport.netProfitPoints, 1e-9)
+    }
+
