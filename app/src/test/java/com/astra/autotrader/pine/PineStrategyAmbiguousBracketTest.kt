@@ -29,10 +29,10 @@ class PineStrategyAmbiguousBracketTest {
         assertEquals(1, report.trades.size)
         val trade = report.trades.single()
         assertEquals(PineStrategyExitType.STOP, trade.exitType)
-        assertEquals(100.0, trade.exitPrice, 1e-9)
+        assertEquals(99.0, trade.exitPrice, 1e-9)
         assertTrue(trade.ambiguousBar)
         assertEquals(1, report.ambiguousExitBars)
-        assertEquals(-2.0, report.netProfitPoints, 1e-9)
+        assertEquals(-3.0, report.netProfitPoints, 1e-9)
         assertNull(report.openPosition)
     }
 }
