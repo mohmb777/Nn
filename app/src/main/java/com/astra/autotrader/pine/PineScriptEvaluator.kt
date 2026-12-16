@@ -392,14 +392,14 @@ class PineScriptEvaluator(
                     averageGain = gains.average()
                     averageLoss = losses.average()
                     val denominator = averageGain + averageLoss
-                    output[i] = if (denominator == 0.0) 50.0 else 100.0 * averageGain / denominator
+                    output[i] = if (denominator == 0.0) Double.NaN else 100.0 * averageGain / denominator
                     gains.clear(); losses.clear()
                 }
             } else {
                 averageGain = ((averageGain * (length - 1)) + max(change, 0.0)) / length
                 averageLoss = ((averageLoss * (length - 1)) + max(-change, 0.0)) / length
                 val denominator = averageGain + averageLoss
-                output[i] = if (denominator == 0.0) 50.0 else 100.0 * averageGain / denominator
+                output[i] = if (denominator == 0.0) Double.NaN else 100.0 * averageGain / denominator
             }
         }
         return output
