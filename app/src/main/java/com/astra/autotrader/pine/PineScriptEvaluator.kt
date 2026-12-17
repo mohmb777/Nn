@@ -235,7 +235,7 @@ class PineScriptEvaluator(
                 val fast = numberArg(1, "fastlen")?.toInt() ?: return null
                 val slow = numberArg(2, "slowlen")?.toInt() ?: return null
                 val signal = numberArg(3, "siglen")?.toInt() ?: return null
-                if (fast <= 0 || slow <= fast || signal <= 0 || slow > 500 || signal > 500) return null
+                if (fast <= 0 || slow <= 0 || signal <= 0 || fast > 500 || slow > 500 || signal > 500) return null
                 val sourceValues = (0..index).map { i -> eval(source, i, visiting).numberOrNull() }
                 val fastValues = ema(sourceValues, fast)
                 val slowValues = ema(sourceValues, slow)
