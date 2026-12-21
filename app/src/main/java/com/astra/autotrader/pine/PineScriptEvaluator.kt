@@ -261,9 +261,23 @@ class PineScriptEvaluator(
 
     private fun binary(operator: String, left: PineValue?, right: PineValue?): PineValue? {
         if (operator == "and" || operator == "or") {
-            val a = left.booleanOrNull() ?: return null
-            val b = right.booleanOrNull() ?: return null
-            return PineValue.Boolean(if (operator == "and") a && b else a || b)
+            // Pine v5 booleans may be na. Preserve its decisive three-valued cases:
+            // false and na => false; true or na => true.
+            val a = left.booleanOrNull()
+            val b = right.booleanOrNull()
+            return when (operator) {
+                "and" -> when {
+                    a == false || b == false -> PineValue.Boolean(false)
+                    a == true && b == true -> PineValue.Boolean(true)
+                    else -> null
+                }
+                "or" -> when {
+                    a == true || b == true -> PineValue.Boolean(true)
+                    a == false && b == false -> PineValue.Boolean(false)
+                    else -> null
+                }
+                else -> null
+            }
         }
         val a = left.numberOrNull()
         val b = right.numberOrNull()
