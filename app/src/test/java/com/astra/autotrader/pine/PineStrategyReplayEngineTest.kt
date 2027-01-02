@@ -273,11 +273,14 @@ class PineStrategyReplayEngineTest {
         )
 
         assertTrue(report.errorArabic ?: "simulation failed", report.success)
-        assertEquals(2, report.unavailableComparisonBars)
-        assertEquals(1, report.comparedBars)
+        // Pine v5 comparisons involving na evaluate to false, so warm-up bars
+        // are comparable WAIT signals rather than unavailable comparisons.
+        assertEquals(0, report.unavailableComparisonBars)
+        assertEquals(3, report.comparedBars)
         assertEquals(1, report.matchedBars)
-        assertEquals(0, report.mismatchCount)
-        assertEquals(100.0, report.matchRatePercent!!, 0.0)
+        assertEquals(2, report.mismatchCount)
+        assertEquals(33.333333, report.matchRatePercent!!, 0.001)
+        assertEquals(listOf(0, 1), report.mismatchSamples.map { it.index })
     }
 
     @Test fun parsesConditionalStrategyCloseAndFillsAtNextBarOpen() {

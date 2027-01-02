@@ -278,6 +278,11 @@ class PineScriptEvaluator(
                 else -> null
             }
         }
+        // Pine v5 comparisons involving an undefined (na) operand evaluate to false.
+        // Keep equality for defined non-numeric values (e.g. strings) below.
+        if (operator in setOf(">", ">=", "<", "<=", "==", "!=") && (left == null || right == null)) {
+            return PineValue.Boolean(false)
+        }
         val a = left.numberOrNull()
         val b = right.numberOrNull()
         if (a != null && b != null) {
